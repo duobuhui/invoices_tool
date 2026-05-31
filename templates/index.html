@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发票抽奖管理助手</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        /* ===== 全局与背景 ===== */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        .app-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px 60px;
+        }
+
+        /* ===== 顶部标题栏 ===== */
+        .app-header {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 24px 32px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .app-header .logo-icon {
+            font-size: 2.8rem;
+            filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+        }
+
+        .app-header h1 {
+            color: #fff;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .app-header p {
+            color: rgba(255,255,255,0.8);
+            margin: 4px 0 0;
+            font-size: 0.9rem;
+        }
+
+        /* ===== 主卡片容器 ===== */
+        .main-card {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* ===== 导航标签 ===== */
+        .nav-tab-bar {
+            background: linear-gradient(90deg, #f8f9ff 0%, #f0f2ff 100%);
+            border-bottom: 1px solid #e8ecff;
+            padding: 0 24px;
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-tab-bar .nav-btn {
+            padding: 16px 20px;
+            border: none;
+            background: transparent;
+            color: #6b7280;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .nav-tab-bar .nav-btn:hover {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.06);
+        }
+
+        .nav-tab-bar .nav-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+
+        .nav-tab-bar .badge-count {
+            background: #667eea;
+            color: #fff;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .nav-tab-bar .nav-btn.active .badge-count {
+            background: #667eea;
+        }
+
+        /* ===== 内容区域 ===== */
+        .tab-content-area {
+            padding: 28px 28px;
+        }
+
+        /* ===== 上传区域 ===== */
+        .upload-dropzone {
+            border: 2px dashed #c7d2fe;
+            border-radius: 16px;
+            padding: 48px 32px;
+            text-align: center;
+            background: linear-gradient(135deg, #f0f3ff 0%, #f8f0ff 100%);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-dropzone::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(102,126,234,0.05) 0%, rgba(118,75,162,0.05) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .upload-dropzone:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(102,126,234,0.15);
+        }
+
+        .upload-dropzone:hover::before {
+            opacity: 1;
+        }
+
+        .upload-dropzone .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: #667eea;
+        }
+
+        .upload-dropzone h4 {
+            color: #374151;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .upload-dropzone p {
+            color: #9ca3af;
+            font-size: 0.88rem;
+            margin: 0;
+        }
+
+        .upload-dropzone .shortcut-hint {
+            display: inline-block;
+            background: #667eea;
+            color: #fff;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin: 0 2px;
+        }
+
+        /* ===== 进度条卡片 ===== */
+        .progress-card {
+            background: linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%);
+            border: 1px solid #fed7aa;
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+        }
+
+        .progress-card h5 {
+            color: #92400e;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        .progress-bar-custom {
+            height: 10px;
+            border-radius: 10px;
+            background: #e5e7eb;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #10b981, #059669);
+            transition: width 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            to { left: 100%; }
+        }
+
+        .progress-stats {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .progress-stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.88rem;
+            color: #6b7280;
+        }
+
+        .progress-stat-item strong {
+            font-size: 1rem;
+        }
+
+        /* ===== 工具栏 ===== */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #374151;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 0.85rem;
+            color: #9ca3af;
+            white-space: nowrap;
+        }
+
+        .filter-select {
+            border: 1.5px solid #c7d2fe;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.88rem;
+            color: #374151;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        .filter-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+        }
+
+        /* ===== 表格样式 ===== */
+        .invoice-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.9rem;
+        }
+
+        .invoice-table thead tr th {
+            background: #f8f9ff;
+            color: #6b7280;
+            font-weight: 600;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 12px 14px;
+            border-bottom: 2px solid #e8ecff;
+            white-space: nowrap;
+        }
+
+        .invoice-table tbody tr {
+            transition: background 0.15s;
+        }
+
+        .invoice-table tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        .invoice-table tbody tr.row-waiting {
+            background: #fffbeb;
+        }
+
+        .invoice-table tbody tr.row-waiting:hover {
+            background: #fef3c7;
+        }
+
+        .invoice-table td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #f0f2ff;
+            vertical-align: middle;
+            color: #374151;
+        }
+
+        /* ===== 行内输入框 ===== */
+        .inline-input {
+            border: none;
+            background: transparent;
+            border-bottom: 1.5px dashed #d1d5db;
+            padding: 3px 4px;
+            width: 100%;
+            font-size: 0.88rem;
+            color: #374151;
+            border-radius: 0;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .inline-input:focus {
+            outline: none;
+            border-bottom-color: #667eea;
+            background: #f0f3ff;
+            border-radius: 4px 4px 0 0;
+        }
+
+        /* ===== 按钮样式 ===== */
+        .btn-view {
+            background: #f0f3ff;
+            color: #667eea;
+            border: 1.5px solid #c7d2fe;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-view:hover {
+            background: #667eea;
+            color: #fff;
+        }
+
+        .btn-wait {
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border: 1.5px solid #fcd34d;
+            background: #fffbeb;
+            color: #92400e;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-wait.active {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(245,158,11,0.35);
+        }
+
+        .btn-wait:hover {
+            transform: translateY(-1px);
+        }
+
+        .prize-btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .btn-prize {
+            border-radius: 7px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            border: 1.5px solid #e5e7eb;
+            background: #f9fafb;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-prize:hover {
+            border-color: #667eea;
+            background: #f0f3ff;
+            color: #667eea;
+        }
+
+        .btn-prize.btn-no-prize {
+            border-color: #d1d5db;
+            color: #9ca3af;
+        }
+
+        .btn-prize.btn-no-prize:hover {
+            background: #6b7280;
+            color: #fff;
+            border-color: transparent;
+        }
+
+        .btn-prize.btn-has-prize:hover {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(239,68,68,0.3);
+        }
+
+        .btn-confirm {
+            border-radius: 7px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: none;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(239,68,68,0.3);
+        }
+
+        .btn-confirm:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(239,68,68,0.4);
+        }
+
+        .btn-delete {
+            border-radius: 7px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            border: 1.5px solid #e5e7eb;
+            background: transparent;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-delete:hover {
+            border-color: #ef4444;
+            color: #ef4444;
+            background: #fff5f5;
+        }
+
+        .custom-prize-input {
+            border: 1.5px solid #e5e7eb;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 0.78rem;
+            width: 68px;
+            color: #374151;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .custom-prize-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.12);
+        }
+
+        /* ===== 统计卡片 ===== */
+        .stat-card {
+            border-radius: 16px;
+            padding: 22px 24px;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            right: -20px;
+            top: -20px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.12);
+        }
+
+        .stat-card.card-green {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+        }
+
+        .stat-card.card-blue {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+
+        .stat-card.card-orange {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.88rem;
+            opacity: 0.85;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+
+        .stat-card .stat-icon {
+            position: absolute;
+            right: 20px;
+            bottom: 16px;
+            font-size: 2.4rem;
+            opacity: 0.2;
+        }
+
+        /* ===== 排序按钮组 ===== */
+        .sort-btn-group {
+            display: flex;
+            gap: 4px;
+        }
+
+        .sort-btn {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #c7d2fe;
+            background: #f8f9ff;
+            color: #667eea;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sort-btn.active {
+            background: #667eea;
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.35);
+        }
+
+        .sort-btn:hover:not(.active) {
+            background: #e8ecff;
+        }
+
+        /* ===== 已抽奖表格金额 ===== */
+        .prize-amount {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .prize-amount.has-prize {
+            color: #ef4444;
+        }
+
+        .prize-amount.no-prize {
+            color: #9ca3af;
+        }
+
+        /* ===== 追加金额输入 ===== */
+        .append-input {
+            border: 1.5px solid #e5e7eb;
+            border-radius: 7px;
+            padding: 5px 8px;
+            font-size: 0.82rem;
+            width: 88px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .append-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.12);
+        }
+
+        .btn-append {
+            border-radius: 7px;
+            padding: 5px 12px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            border: none;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-append:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16,185,129,0.35);
+        }
+
+        /* ===== 批量导入区域 ===== */
+        .batch-tip {
+            background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: 14px;
+            padding: 18px 22px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            color: #374151;
+            line-height: 1.8;
+        }
+
+        .batch-tip strong {
+            color: #1d4ed8;
+        }
+
+        .batch-tip code {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 0.83rem;
+        }
+
+        .batch-textarea {
+            border: 1.5px solid #c7d2fe;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 0.9rem;
+            font-family: 'Courier New', monospace;
+            color: #374151;
+            width: 100%;
+            outline: none;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #f8f9ff;
+            line-height: 1.7;
+        }
+
+        .batch-textarea:focus {
+            border-color: #667eea;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(102,126,234,0.12);
+        }
+
+        .btn-batch-submit {
+            border-radius: 10px;
+            padding: 10px 28px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(102,126,234,0.35);
+            margin-top: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-batch-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(102,126,234,0.45);
+        }
+
+        /* ===== 地区标签 ===== */
+        .region-badge {
+            display: inline-block;
+            background: #f0f3ff;
+            color: #667eea;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* ===== 空状态 ===== */
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        .empty-state p {
+            font-size: 0.95rem;
+            margin: 0;
+        }
+
+        /* ===== 状态提示 ===== */
+        .status-alert {
+            border-radius: 10px;
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            font-size: 0.88rem;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== 滚动条美化 ===== */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #667eea; }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            .tab-content-area { padding: 16px; }
+            .nav-tab-bar { padding: 0 12px; overflow-x: auto; }
+            .nav-tab-bar .nav-btn { padding: 14px 12px; font-size: 0.85rem; }
+            .app-header { padding: 18px 20px; }
+            .app-header h1 { font-size: 1.4rem; }
+            .prize-btn-group { gap: 3px; }
+        }
+    </style>
+</head>
+<body>
+
+{% raw %}
+<div id="app" class="app-wrapper">
+
+    <!-- 顶部标题栏 -->
+    <div class="app-header">
+        <div class="logo-icon">🧾</div>
+        <div>
+            <h1>发票抽奖管理助手</h1>
+            <p>智能识别 · 自动归类 · 一键记录中奖结果</p>
+        </div>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="main-card">
+
+        <!-- 导航标签栏 -->
+        <div class="nav-tab-bar">
+            <button class="nav-btn" :class="{active: tab==='upload'}" @click="tab='upload'">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                上传 &amp; 待抽奖
+                <span class="badge-count">{{ unlotteredCount }}</span>
+            </button>
+            <button class="nav-btn" :class="{active: tab==='lotteried'}" @click="tab='lotteried'">
+                <i class="fa-solid fa-trophy"></i>
+                已抽奖 &amp; 统计
+            </button>
+            <button class="nav-btn" :class="{active: tab==='batch'}" @click="tab='batch'">
+                <i class="fa-solid fa-file-import"></i>
+                批量导入旧票号
+            </button>
+        </div>
+
+        <!-- 内容区 -->
+        <div class="tab-content-area">
+
+            <!-- ===================== -->
+            <!--  Tab 1：上传 & 待抽奖  -->
+            <!-- ===================== -->
+            <div v-if="tab==='upload'">
+
+                <!-- 拖放上传区 -->
+                <div class="upload-dropzone" @click="$refs.fileInput.click()">
+                    <div class="upload-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                    <h4>点击框选 PDF / 图片，或按 <span class="shortcut-hint">Ctrl + V</span> 粘贴</h4>
+                    <p>支持一次性导入数百个文件 · 遇到历史旧票自动合并最新影像资料</p>
+                    <input type="file" ref="fileInput" class="d-none"
+                           @change="handleFileSelect"
+                           accept="image/*,application/pdf" multiple>
+                </div>
+
+                <!-- 批量处理进度 -->
+                <div v-if="batchState.isUploading" class="progress-card">
+                    <h5>
+                        <i class="fa-solid fa-rocket me-2"></i>
+                        批量解析识别中 &nbsp;
+                        <span style="font-weight:400; font-size:0.95rem;">
+                            {{ batchState.current }} / {{ batchState.total }}
+                        </span>
+                    </h5>
+                    <div class="progress-bar-custom">
+                        <div class="progress-bar-fill"
+                             :style="{ width: (batchState.current / batchState.total * 100) + '%' }">
+                        </div>
+                    </div>
+                    <div class="progress-stats">
+                        <div class="progress-stat-item">
+                            <i class="fa-solid fa-circle-check" style="color:#10b981"></i>
+                            全新录入：<strong style="color:#10b981">{{ batchState.success }}</strong>
+                        </div>
+                        <div class="progress-stat-item">
+                            <i class="fa-solid fa-code-merge" style="color:#667eea"></i>
+                            合并旧票：<strong style="color:#667eea">{{ batchState.merged }}</strong>
+                        </div>
+                        <div class="progress-stat-item">
+                            <i class="fa-solid fa-circle-xmark" style="color:#ef4444"></i>
+                            识别失败：<strong style="color:#ef4444">{{ batchState.failed }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 单条状态提示 -->
+                <div v-if="uploadStatus && !batchState.isUploading" class="status-alert">
+                    <i class="fa-solid fa-circle-info"></i>
+                    {{ uploadStatus }}
+                </div>
+
+                <!-- 待抽奖列表工具栏 -->
+                <div class="toolbar">
+                    <div class="toolbar-title">
+                        <i class="fa-solid fa-hourglass-half" style="color:#f59e0b"></i>
+                        待抽奖列表
+                        <span style="color:#9ca3af; font-weight:400; font-size:0.88rem;">
+                            共 {{ unlotteried.length }} 张
+                        </span>
+                    </div>
+                    <div class="toolbar-right">
+                        <span class="filter-label"><i class="fa-solid fa-filter"></i> 地区筛选</span>
+                        <select v-model="filterRegion" class="filter-select">
+                            <option value="">全部地区</option>
+                            <option v-for="r in uniqueRegions" :key="r" :value="r">{{ r }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 待抽奖表格 -->
+                <div style="overflow-x:auto;">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th style="width:70px">影像</th>
+                                <th style="width:22%">发票号码</th>
+                                <th style="width:12%">地区</th>
+                                <th style="width:12%">开票日期</th>
+                                <th>抽奖操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="inv in unlotteried" :key="inv.id"
+                                :class="{'row-waiting': inv.is_waiting}">
+
+                                <!-- 影像 -->
+                                <td>
+                                    <a v-if="inv.image_path"
+                                       :href="'/uploads/'+inv.image_path"
+                                       target="_blank" class="btn-view">
+                                        <i class="fa-solid fa-eye"></i> 查看
+                                    </a>
+                                    <span v-else style="color:#d1d5db; font-size:0.8rem;">无图</span>
+                                </td>
+
+                                <!-- 发票号码（可内联编辑） -->
+                                <td>
+                                    <input v-model="inv.invoice_num"
+                                           class="inline-input"
+                                           @blur="updateInfo(inv)"
+                                           placeholder="点击编辑">
+                                </td>
+
+                                <!-- 地区（可内联编辑） -->
+                                <td>
+                                    <span v-if="!inv._editRegion"
+                                          class="region-badge"
+                                          @click="inv._editRegion=true"
+                                          style="cursor:pointer"
+                                          title="点击编辑">
+                                        {{ inv.region || '未知' }}
+                                    </span>
+                                    <input v-else
+                                           v-model="inv.region"
+                                           class="inline-input"
+                                           @blur="inv._editRegion=false; updateInfo(inv)"
+                                           v-focus>
+                                </td>
+
+                                <!-- 开票日期（可内联编辑） -->
+                                <td>
+                                    <input v-model="inv.billing_date"
+                                           class="inline-input"
+                                           @blur="updateInfo(inv)"
+                                           placeholder="点击编辑">
+                                </td>
+
+                                <!-- 抽奖操作 -->
+                                <td>
+                                    <div class="prize-btn-group">
+                                        <!-- 等开奖按钮 -->
+                                        <button @click="toggleWait(inv)"
+                                                class="btn-wait"
+                                                :class="{active: inv.is_waiting}"
+                                                :title="inv.is_waiting ? '已登记等待开奖结果' : '标记为等待开奖'">
+                                            <i class="fa-solid"
+                                               :class="inv.is_waiting ? 'fa-hourglass-half' : 'fa-hourglass'"></i>
+                                            {{ inv.is_waiting ? '等待中' : '等开奖' }}
+                                        </button>
+
+                                        <!-- 固定金额按钮 -->
+                                        <button @click="mark(inv.id, 0)"
+                                                class="btn-prize btn-no-prize"
+                                                title="未中奖">
+                                            未中
+                                        </button>
+                                        <button v-for="amount in [8, 10, 20, 50, 100]"
+                                                :key="amount"
+                                                @click="mark(inv.id, amount)"
+                                                class="btn-prize btn-has-prize">
+                                            {{ amount }}元
+                                        </button>
+
+                                        <!-- 自定义金额 -->
+                                        <input type="number"
+                                               v-model="inv.custom_prize"
+                                               placeholder="其它"
+                                               class="custom-prize-input"
+                                               min="0">
+                                        <button v-if="inv.custom_prize"
+                                                @click="mark(inv.id, inv.custom_prize)"
+                                                class="btn-confirm">
+                                            <i class="fa-solid fa-check"></i> 确认
+                                        </button>
+
+                                        <!-- 删除 -->
+                                        <button @click="deleteInv(inv.id)"
+                                                class="btn-delete"
+                                                title="删除此记录">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 空状态 -->
+                            <tr v-if="unlotteried.length === 0">
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <div class="empty-icon">🎉</div>
+                                        <p>暂无待抽奖发票，快去上传吧！</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- Tab 1 结束 -->
+
+
+            <!-- ======================== -->
+            <!--  Tab 2：已抽奖 & 统计     -->
+            <!-- ======================== -->
+            <div v-if="tab==='lotteried'">
+
+                <!-- 统计卡片行 -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4 col-sm-6">
+                        <div class="stat-card card-green">
+                            <div class="stat-label">
+                                {{ filterRegion ? filterRegion + ' · 累计中奖' : '全部地区 · 累计中奖' }}
+                            </div>
+                            <div class="stat-value">￥{{ totalPrize.toFixed(2) }}</div>
+                            <i class="fa-solid fa-sack-dollar stat-icon"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="stat-card card-blue">
+                            <div class="stat-label">
+                                {{ filterRegion ? filterRegion + ' · 已抽奖数' : '全部地区 · 已抽奖数' }}
+                            </div>
+                            <div class="stat-value">{{ lotteried.length }} <span style="font-size:1rem;font-weight:400">张</span></div>
+                            <i class="fa-solid fa-receipt stat-icon"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="stat-card card-orange">
+                            <div class="stat-label">中奖发票数（金额 &gt; 0）</div>
+                            <div class="stat-value">
+                                {{ lotteried.filter(i => i.prize_amount > 0).length }}
+                                <span style="font-size:1rem;font-weight:400">张</span>
+                            </div>
+                            <i class="fa-solid fa-trophy stat-icon"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已抽奖列表工具栏 -->
+                <div class="toolbar">
+                    <div class="toolbar-title">
+                        <i class="fa-solid fa-list-check" style="color:#667eea"></i>
+                        已抽奖明细
+                        <span style="color:#9ca3af; font-weight:400; font-size:0.88rem;">
+                            共 {{ lotteried.length }} 张
+                        </span>
+                    </div>
+                    <div class="toolbar-right">
+                        <!-- 地区筛选 -->
+                        <span class="filter-label"><i class="fa-solid fa-filter"></i> 地区</span>
+                        <select v-model="filterRegion" class="filter-select">
+                            <option value="">全部地区</option>
+                            <option v-for="r in uniqueRegions" :key="r" :value="r">{{ r }}</option>
+                        </select>
+
+                        <!-- 排序方式 -->
+                        <div class="sort-btn-group">
+                            <button class="sort-btn"
+                                    :class="{active: sortMethod==='upload_time'}"
+                                    @click="sortMethod='upload_time'">
+                                <i class="fa-solid fa-clock"></i> 上传时间
+                            </button>
+                            <button class="sort-btn"
+                                    :class="{active: sortMethod==='billing_date'}"
+                                    @click="sortMethod='billing_date'">
+                                <i class="fa-solid fa-calendar-days"></i> 开票日期
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已抽奖表格 -->
+                <div style="overflow-x:auto;">
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th style="width:70px">影像</th>
+                                <th style="width:22%">发票号码</th>
+                                <th style="width:12%">地区</th>
+                                <th style="width:12%">开票日期</th>
+                                <th style="width:12%">累计中奖</th>
+                                <th>追加 / 操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="inv in lotteried" :key="inv.id">
+
+                                <!-- 影像 -->
+                                <td>
+                                    <a v-if="inv.image_path"
+                                       :href="'/uploads/'+inv.image_path"
+                                       target="_blank" class="btn-view">
+                                        <i class="fa-solid fa-eye"></i> 查看
+                                    </a>
+                                    <span v-else style="color:#d1d5db; font-size:0.8rem;">无图</span>
+                                </td>
+
+                                <!-- 发票号码 -->
+                                <td style="font-family:'Courier New',monospace; font-size:0.88rem; color:#374151;">
+                                    {{ inv.invoice_num }}
+                                </td>
+
+                                <!-- 地区 -->
+                                <td>
+                                    <span class="region-badge">{{ inv.region || '未知' }}</span>
+                                </td>
+
+                                <!-- 开票日期 -->
+                                <td style="font-size:0.88rem; color:#6b7280;">
+                                    {{ inv.billing_date }}
+                                </td>
+
+                                <!-- 累计中奖金额 -->
+                                <td>
+                                    <span class="prize-amount"
+                                          :class="inv.prize_amount > 0 ? 'has-prize' : 'no-prize'">
+                                        {{ inv.prize_amount > 0 ? '￥' + inv.prize_amount : '未中奖' }}
+                                    </span>
+                                </td>
+
+                                <!-- 追加与操作 -->
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                        <input type="number"
+                                               v-model="inv.append_amount"
+                                               placeholder="追加金额"
+                                               class="append-input"
+                                               min="0">
+                                        <button @click="appendPrize(inv.id, inv.append_amount)"
+                                                class="btn-append">
+                                            <i class="fa-solid fa-plus"></i> 追加
+                                        </button>
+                                        <button @click="deleteInv(inv.id)"
+                                                class="btn-delete"
+                                                title="删除此记录">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- 空状态 -->
+                            <tr v-if="lotteried.length === 0">
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        <div class="empty-icon">📋</div>
+                                        <p>暂无已抽奖记录</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- Tab 2 结束 -->
+
+
+            <!-- ======================== -->
+            <!--  Tab 3：批量导入旧票号    -->
+            <!-- ======================== -->
+            <div v-if="tab==='batch'">
+                <div style="max-width:720px;">
+
+                    <!-- 使用说明 -->
+                    <div class="batch-tip">
+                        <strong><i class="fa-solid fa-lightbulb me-1"></i> 批量导入技巧</strong><br>
+                        每行一条记录，只需填写发票号码，系统会自动识别省份归属地。<br>
+                        如果这张发票中过奖，可在号码后加 <strong>空格或逗号</strong> 再输入金额。<br><br>
+                        <strong>示例格式：</strong><br>
+                        <code>032001111111</code> &nbsp;→&nbsp; 标记为已抽奖，金额 0，自动识别省份<br>
+                        <code>032002222222 50</code> &nbsp;→&nbsp; 标记为已抽奖，记录中奖 50 元<br>
+                        <code>310123456789, 100</code> &nbsp;→&nbsp; 支持逗号分隔
+                    </div>
+
+                    <!-- 文本框 -->
+                    <textarea v-model="batchData"
+                              class="batch-textarea"
+                              rows="14"
+                              placeholder="在此粘贴发票号码，每行一条…&#10;&#10;032001111111&#10;032002222222 50&#10;310123456789, 100">
+                    </textarea>
+
+                    <!-- 提交按钮 -->
+                    <button @click="submitBatch" class="btn-batch-submit">
+                        <i class="fa-solid fa-file-import"></i>
+                        批量导入并分析
+                    </button>
+                </div>
+            </div>
+            <!-- Tab 3 结束 -->
+
+        </div>
+        <!-- tab-content-area 结束 -->
+
+    </div>
+    <!-- main-card 结束 -->
+
+</div>
+<!-- #app 结束 -->
+{% endraw %}
+
+<script>
+const { createApp, ref, computed, onMounted } = Vue;
+
+createApp({
+    setup() {
+        const tab = ref('upload');
+        const invoices = ref([]);
+        const uploadStatus = ref('');
+        const batchData = ref('');
+        const sortMethod = ref('upload_time');
+        const filterRegion = ref('');
+
+        const batchState = ref({
+            isUploading: false,
+            total: 0, current: 0,
+            success: 0, merged: 0, failed: 0
+        });
+
+        // ===== 数据加载 =====
+        const loadData = async () => {
+            const res = await fetch('/api/invoices');
+            const data = await res.json();
+            // 为每条记录附加前端临时状态字段
+            invoices.value = data.map(inv => ({
+                ...inv,
+                custom_prize: null,
+                append_amount: null,
+                _editRegion: false
+            }));
+        };
+
+        // ===== 计算属性 =====
+
+        // 所有不重复的地区列表（排除未知/批量导入）
+        const uniqueRegions = computed(() => {
+            const regions = invoices.value
+                .map(i => i.region)
+                .filter(r => r && r !== '未知' && r !== '批量导入');
+            return [...new Set(regions)].sort();
+        });
+
+        // 未抽奖列表（含地区筛选）
+        const unlotteried = computed(() => {
+            let list = invoices.value.filter(i => !i.is_lotteried);
+            if (filterRegion.value) {
+                list = list.filter(i => i.region === filterRegion.value);
+            }
+            return list;
+        });
+
+        // 未筛选时的总未抽奖数（用于导航标签徽章）
+        const unlotteredCount = computed(() =>
+            invoices.value.filter(i => !i.is_lotteried).length
+        );
+
+        // 已抽奖列表（含地区筛选 + 排序）
+        const lotteried = computed(() => {
+            let list = invoices.value.filter(i => i.is_lotteried);
+            if (filterRegion.value) {
+                list = list.filter(i => i.region === filterRegion.value);
+            }
+            if (sortMethod.value === 'billing_date') {
+                return [...list].sort((a, b) => {
+                    if (!a.billing_date || a.billing_date === '未识别') return 1;
+                    if (!b.billing_date || b.billing_date === '未识别') return -1;
+                    return b.billing_date.localeCompare(a.billing_date);
+                });
+            } else {
+                return [...list].sort((a, b) => {
+                    const tA = a.upload_time || '';
+                    const tB = b.upload_time || '';
+                    return tB.localeCompare(tA);
+                });
+            }
+        });
+
+        // 筛选后的累计中奖金额
+        const totalPrize = computed(() =>
+            lotteried.value.reduce((sum, i) => sum + (i.prize_amount || 0), 0)
+        );
+
+        // ===== 生命周期 =====
+        onMounted(() => {
+            loadData();
+
+            // 支持 Ctrl+V 粘贴图片/PDF
+            document.addEventListener('paste', async (e) => {
+                if (tab.value !== 'upload') return;
+                const items = e.clipboardData.items;
+                const files = [];
+                for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    if (item.type.indexOf('image') !== -1 ||
+                        item.type === 'application/pdf') {
+                        files.push(item.getAsFile());
+                    }
+                }
+                if (files.length > 0) processFileQueue(files);
+            });
+        });
+
+        // ===== 文件处理 =====
+        const handleFileSelect = (e) => {
+            if (e.target.files.length > 0) {
+                processFileQueue(Array.from(e.target.files));
+            }
+            // 清空 input，允许重复选同一文件
+            e.target.value = '';
+        };
+
+        const processFileQueue = async (files) => {
+            if (batchState.value.isUploading) {
+                alert('当前正在批量处理中，请稍候！');
+                return;
+            }
+            batchState.value = {
+                isUploading: true,
+                total: files.length,
+                current: 0,
+                success: 0,
+                merged: 0,
+                failed: 0
+            };
+
+            for (let i = 0; i < files.length; i++) {
+                batchState.value.current = i + 1;
+                const formData = new FormData();
+                formData.append('file', files[i]);
+
+                try {
+                    const res = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        if (data.merged) {
+                            batchState.value.merged++;
+                        } else {
+                            batchState.value.success++;
+                        }
+                    } else {
+                        batchState.value.failed++;
+                    }
+                } catch (err) {
+                    batchState.value.failed++;
+                }
+            }
+
+            await loadData();
+
+            // 3秒后自动收起进度条
+            setTimeout(() => {
+                batchState.value.isUploading = false;
+                uploadStatus.value = `本次处理完成：✅ 新增 ${batchState.value.success} 张，`
+                    + `🔄 合并 ${batchState.value.merged} 张，`
+                    + `❌ 失败 ${batchState.value.failed} 张`;
+            }, 3000);
+        };
+
+        // ===== API 操作 =====
+
+        // 更新发票基本信息（内联编辑失焦触发）
+        const updateInfo = async (inv) => {
+            await fetch(`/api/invoices/${inv.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    invoice_num: inv.invoice_num,
+                    region: inv.region,
+                    billing_date: inv.billing_date,
+                    is_waiting: inv.is_waiting
+                })
+            });
+        };
+
+        // 切换"等开奖"状态
+        const toggleWait = async (inv) => {
+            inv.is_waiting = inv.is_waiting ? 0 : 1;
+            await updateInfo(inv);
+        };
+
+        // 标记抽奖结果
+        const mark = async (id, prize) => {
+            await fetch(`/api/invoices/${id}/lottery`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prize: parseFloat(prize) || 0 })
+            });
+            await loadData();
+        };
+
+        // 追加中奖金额
+        const appendPrize = async (id, amount) => {
+            const extra = parseFloat(amount);
+            if (isNaN(extra) || extra <= 0) {
+                alert('请输入有效的追加金额！');
+                return;
+            }
+            await fetch(`/api/invoices/${id}/append`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prize: extra })
+            });
+            await loadData();
+        };
+
+        // 删除发票记录
+        const deleteInv = async (id) => {
+            if (!confirm('确定要删除这条记录吗？关联的图片文件也会被永久删除！')) return;
+            await fetch(`/api/invoices/${id}`, { method: 'DELETE' });
+            await loadData();
+        };
+
+        // 批量导入
+        const submitBatch = async () => {
+            const lines = batchData.value.split('\n');
+            const items = lines.map(line => {
+                const parts = line.trim().split(/[\s,，]+/);
+                if (!parts[0]) return null;
+                return {
+                    num: parts[0],
+                    prize: parts[1] ? parseFloat(parts[1]) : 0
+                };
+            }).filter(i => i !== null);
+
+            if (items.length === 0) {
+                alert('没有识别到可导入的数据！');
+                return;
+            }
+
+            const res = await fetch('/api/batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items })
+            });
+            const data = await res.json();
+            alert(`成功导入并处理了 ${data.count} 条记录！`);
+            batchData.value = '';
+            await loadData();
+            tab.value = 'lotteried';
+        };
+
+        // ===== 自定义指令：v-focus =====
+        // 用于地区标签点击后自动聚焦输入框
+
+        return {
+            tab,
+            invoices,
+            uploadStatus,
+            batchData,
+            sortMethod,
+            filterRegion,
+            batchState,
+            unlotteried,
+            unlotteredCount,
+            lotteried,
+            totalPrize,
+            uniqueRegions,
+            handleFileSelect,
+            updateInfo,
+            toggleWait,
+            mark,
+            appendPrize,
+            deleteInv,
+            submitBatch
+        };
+    },
+
+    // 注册 v-focus 自定义指令，供地区内联编辑使用
+    directives: {
+        focus: {
+            mounted(el) {
+                el.focus();
+            }
+        }
+    }
+
+}).mount('#app');
+</script>
+</body>
+</html>
